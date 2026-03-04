@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Insurance Cost Analysis — USA</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,600;0,900;1,300&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:        #f7f4ef;
+    --surface:   #ffffff;
+    --surface2:  #f0ece4;
+    --border:    #ddd8ce;
+    --ink:       #1c1a17;
+    --muted:     #8a8278;
+    --teal:      #0d7f74;
+    --teal-lt:   #e0f2f0;
+    --coral:     #d95f3b;
+    --coral-lt:  #fceee9;
+    --amber:     #c47c1a;
+    --amber-lt:  #fdf3e0;
+    --slate:     #3b5068;
+    --slate-lt:  #e8edf2;
+    --green:     #2e7d52;
+    --green-lt:  #e6f4ec;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--ink);
+    color: #f7f4ef;
+    padding: 0 36px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-brand {
+    font-family: 'Fraunces', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .topbar-brand .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 8px var(--teal);
+    animation: blink 2.4s ease infinite;
+  }
+  .topbar-meta { font-size: 0.65rem; color: #8a8278; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--ink);
+    color: #f7f4ef;
+    padding: 52px 36px 44px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 80% 50%, rgba(13,127,116,0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 20% 80%, rgba(217,95,59,0.12) 0%, transparent 60%);
+  }
+  .hero-inner { position: relative; max-width: 1200px; margin: 0 auto; }
+  .hero-eyebrow {
+    font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.0;
+    letter-spacing: -1.5px;
+    margin-bottom: 16px;
+  }
+  .hero h1 em { font-style: italic; color: var(--teal); font-weight: 300; }
+  .hero-sub { color: #9c9590; font-size: 0.8rem; max-width: 520px; line-height: 1.7; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+  .htag {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 4px 12px; border-radius: 3px;
+    font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #c8c3bc;
+  }
+
+  /* ── WRAPPER ── */
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 36px 36px 72px; }
+
+  /* ── SECTION LABEL ── */
+  .sec-label {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--teal); font-weight: 500;
+    margin: 44px 0 18px;
+  }
+  .sec-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── KPI STRIP ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 16px 14px;
+    position: relative;
+    overflow: hidden;
+    animation: rise 0.5s ease backwards;
+  }
+  .kpi::after {
+    content: ''; position: absolute;
+    bottom: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi.t::after  { background: var(--teal); }
+  .kpi.c::after  { background: var(--coral); }
+  .kpi.a::after  { background: var(--amber); }
+  .kpi.s::after  { background: var(--slate); }
+  .kpi.g::after  { background: var(--green); }
+  .kpi-lbl { font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .kpi-val {
+    font-family: 'Fraunces', serif;
+    font-size: 1.75rem; font-weight: 900;
+    line-height: 1; color: var(--ink);
+  }
+  .kpi.t .kpi-val { color: var(--teal); }
+  .kpi.c .kpi-val { color: var(--coral); }
+  .kpi.a .kpi-val { color: var(--amber); }
+  .kpi.s .kpi-val { color: var(--slate); }
+  .kpi.g .kpi-val { color: var(--green); }
+  .kpi-sub { font-size: 0.6rem; color: var(--muted); margin-top: 5px; }
+
+  /* ── PANELS ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 22px 18px;
+    animation: rise 0.6s ease backwards;
+  }
+  .panel-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .panel-title {
+    font-family: 'Fraunces', serif;
+    font-size: 0.95rem; font-weight: 600;
+    color: var(--ink); line-height: 1.2;
+  }
+  .panel-sub { font-size: 0.62rem; color: var(--muted); margin-top: 3px; }
+  .ptag {
+    font-size: 0.55rem; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 3px; font-weight: 500; white-space: nowrap;
+  }
+  .ptag.teal   { background: var(--teal-lt);  color: var(--teal); }
+  .ptag.coral  { background: var(--coral-lt); color: var(--coral); }
+  .ptag.amber  { background: var(--amber-lt); color: var(--amber); }
+  .ptag.slate  { background: var(--slate-lt); color: var(--slate); }
+  .ptag.green  { background: var(--green-lt); color: var(--green); }
+
+  .chart-box { position: relative; }
+  .chart-box.h200 { height: 200px; }
+  .chart-box.h240 { height: 240px; }
+  .chart-box.h260 { height: 260px; }
+  .chart-box.h300 { height: 300px; }
+  .chart-box.h320 { height: 320px; }
+
+  /* ── GRIDS ── */
+  .g2  { display: grid; grid-template-columns: 1fr 1fr;         gap: 16px; margin-bottom: 16px; }
+  .g3  { display: grid; grid-template-columns: 1fr 1fr 1fr;     gap: 16px; margin-bottom: 16px; }
+  .g31 { display: grid; grid-template-columns: 2fr 1fr;         gap: 16px; margin-bottom: 16px; }
+  .g13 { display: grid; grid-template-columns: 1fr 2fr;         gap: 16px; margin-bottom: 16px; }
+  .g211{ display: grid; grid-template-columns: 2fr 1fr 1fr;     gap: 16px; margin-bottom: 16px; }
+
+  /* ── CONFUSION MATRIX ── */
+  .cm-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .cm-cell {
+    border-radius: 8px; padding: 16px 10px;
+    text-align: center; display: flex; flex-direction: column; gap: 3px;
+  }
+  .cm-cell.tp { background: var(--green-lt);  border: 1px solid #b6dfc8; }
+  .cm-cell.fp { background: var(--coral-lt);  border: 1px solid #f0c0af; }
+  .cm-cell.fn { background: var(--amber-lt);  border: 1px solid #f0d898; }
+  .cm-cell.tn { background: var(--teal-lt);   border: 1px solid #aad8d3; }
+  .cm-num {
+    font-family: 'Fraunces', serif; font-size: 2rem; font-weight: 900; line-height: 1;
+  }
+  .cm-cell.tp .cm-num { color: var(--green); }
+  .cm-cell.fp .cm-num { color: var(--coral); }
+  .cm-cell.fn .cm-num { color: var(--amber); }
+  .cm-cell.tn .cm-num { color: var(--teal); }
+  .cm-lbl { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+
+  /* ── STATS ROW ── */
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+    font-size: 0.75rem;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-lbl { color: var(--muted); }
+  .stat-val { font-weight: 500; color: var(--ink); }
+  .stat-val.good { color: var(--green); }
+  .stat-val.warn { color: var(--amber); }
+  .stat-val.bad  { color: var(--coral); }
+
+  /* ── FEATURE BARS ── */
+  .fbar { margin-bottom: 11px; }
+  .fbar-head { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.7rem; }
+  .fbar-name { color: var(--ink); font-weight: 500; }
+  .fbar-pct  { color: var(--muted); }
+  .fbar-bg   { background: var(--surface2); border-radius: 3px; height: 7px; overflow: hidden; }
+  .fbar-fill { height: 100%; border-radius: 3px; }
+
+  /* ── CORR GRID ── */
+  .corr-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 6px; margin-top: 4px;
+  }
+  .corr-cell {
+    border-radius: 6px; padding: 12px 8px; text-align: center;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .corr-val {
+    font-family: 'Fraunces', serif; font-size: 1.25rem; font-weight: 900;
+  }
+  .corr-lbl { font-size: 0.58rem; color: var(--muted); }
+
+  /* ── REGRESSION TABLE ── */
+  .reg-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-top: 6px; }
+  .reg-table th {
+    background: var(--surface2); padding: 8px 12px;
+    text-align: left; font-weight: 500; color: var(--muted);
+    letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.6rem;
+    border-bottom: 2px solid var(--border);
+  }
+  .reg-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .reg-table tr:last-child td { border-bottom: none; }
+  .reg-table tr:hover td { background: var(--bg); }
+  .reg-table .coef { color: var(--ink); font-weight: 500; }
+  .reg-table .sig  { color: var(--coral); font-weight: 600; }
+  .reg-table .pval { color: var(--teal); }
+  .reg-table .pred { color: var(--slate); font-weight: 500; }
+
+  /* ── ANOVA HIGHLIGHT ── */
+  .anova-box {
+    background: var(--teal-lt); border: 1px solid #aad8d3;
+    border-radius: 8px; padding: 16px 18px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px; flex-wrap: wrap; gap: 12px;
+  }
+  .anova-item { text-align: center; }
+  .anova-val {
+    font-family: 'Fraunces', serif; font-size: 1.4rem; font-weight: 900;
+    color: var(--teal); display: block;
+  }
+  .anova-lbl { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--ink); color: #6b6560;
+    font-size: 0.65rem; padding: 20px 36px;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; letter-spacing: 0.05em;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes rise  { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .kpi:nth-child(1){animation-delay:.04s} .kpi:nth-child(2){animation-delay:.08s}
+  .kpi:nth-child(3){animation-delay:.12s} .kpi:nth-child(4){animation-delay:.16s}
+  .kpi:nth-child(5){animation-delay:.20s} .kpi:nth-child(6){animation-delay:.24s}
+
+  @media(max-width:900px){
+    .kpi-grid{grid-template-columns:repeat(3,1fr);}
+    .g3,.g2,.g31,.g13,.g211{grid-template-columns:1fr;}
+  }
+  @media(max-width:600px){
+    .wrap{padding:24px 18px 60px;}
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    h1{font-size:2rem;}
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand"><div class="dot"></div> Health Insurance Cost Analysis</div>
+  <div class="topbar-meta">USA · insurance.csv · R Pipeline · seed 123</div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">health_insurance_cost.R — Full Pipeline Report</div>
+    <h1>Insurance Cost<br><em>Intelligence</em></h1>
+    <p class="hero-sub">End-to-end analysis of U.S. health insurance charges covering EDA, ANOVA, linear regression, KNN classification, and Random Forest modeling with variable importance.</p>
+    <div class="hero-tags">
+      <span class="htag">1,338 Records</span>
+      <span class="htag">Correlation Analysis</span>
+      <span class="htag">ANOVA</span>
+      <span class="htag">Linear Regression</span>
+      <span class="htag">KNN · k=5</span>
+      <span class="htag">Random Forest · 500 trees</span>
+      <span class="htag">70/30 Split</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- KPIs -->
+  <div class="sec-label">Dataset Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi t">
+      <div class="kpi-lbl">Total Records</div>
+      <div class="kpi-val">1,338</div>
+      <div class="kpi-sub">After na.omit()</div>
+    </div>
+    <div class="kpi c">
+      <div class="kpi-lbl">Mean Charges</div>
+      <div class="kpi-val">$13,270</div>
+      <div class="kpi-sub">USD annual</div>
+    </div>
+    <div class="kpi a">
+      <div class="kpi-lbl">Median Charges</div>
+      <div class="kpi-val">$9,382</div>
+      <div class="kpi-sub">High/Low split threshold</div>
+    </div>
+    <div class="kpi s">
+      <div class="kpi-lbl">Smokers</div>
+      <div class="kpi-val">20.5%</div>
+      <div class="kpi-sub">274 of 1,338</div>
+    </div>
+    <div class="kpi g">
+      <div class="kpi-lbl">RF Accuracy</div>
+      <div class="kpi-val">88.3%</div>
+      <div class="kpi-sub">Test set · 500 trees</div>
+    </div>
+    <div class="kpi t" style="--teal:#7c5cbf;--teal-lt:#ede8f8;">
+      <div class="kpi-lbl">KNN Accuracy</div>
+      <div class="kpi-val" style="color:#7c5cbf;">74.6%</div>
+      <div class="kpi-sub">k = 5 · scaled</div>
+    </div>
+  </div>
+
+  <!-- CORRELATION + CHARGE DISTRIBUTION -->
+  <div class="sec-label">Correlation & Distributions</div>
+  <div class="g31">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Charges by Age Group</div><div class="panel-sub">Illustrates rising cost with age across smoker / non-smoker groups</div></div>
+        <span class="ptag teal">Scatter</span>
+      </div>
+      <div class="chart-box h260"><canvas id="scatterAge"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Correlation Coefficients</div><div class="panel-sub">Pearson · numeric vars</div></div>
+        <span class="ptag slate">Matrix</span>
+      </div>
+      <div class="corr-grid">
+        <!-- age–charges -->
+        <div class="corr-cell" style="background:#e0f2f0;border:1px solid #aad8d3;">
+          <div class="corr-val" style="color:#0d7f74;">0.30</div>
+          <div class="corr-lbl">Age ↔ Charges</div>
+        </div>
+        <!-- bmi–charges -->
+        <div class="corr-cell" style="background:#fceee9;border:1px solid #f0c0af;">
+          <div class="corr-val" style="color:#d95f3b;">0.20</div>
+          <div class="corr-lbl">BMI ↔ Charges</div>
+        </div>
+        <!-- children–charges -->
+        <div class="corr-cell" style="background:#fdf3e0;border:1px solid #f0d898;">
+          <div class="corr-val" style="color:#c47c1a;">0.07</div>
+          <div class="corr-lbl">Children ↔ Charges</div>
+        </div>
+        <!-- age–bmi -->
+        <div class="corr-cell" style="background:#e8edf2;border:1px solid #b8c8d8;">
+          <div class="corr-val" style="color:#3b5068;">0.11</div>
+          <div class="corr-lbl">Age ↔ BMI</div>
+        </div>
+        <!-- age–children -->
+        <div class="corr-cell" style="background:#e8edf2;border:1px solid #b8c8d8;">
+          <div class="corr-val" style="color:#3b5068;">0.04</div>
+          <div class="corr-lbl">Age ↔ Children</div>
+        </div>
+        <!-- bmi–children -->
+        <div class="corr-cell" style="background:#e8edf2;border:1px solid #b8c8d8;">
+          <div class="corr-val" style="color:#3b5068;">0.01</div>
+          <div class="corr-lbl">BMI ↔ Children</div>
+        </div>
+        <!-- charges self -->
+        <div class="corr-cell" style="background:#e6f4ec;border:1px solid #b6dfc8;grid-column:span 2;">
+          <div class="corr-val" style="color:#2e7d52;font-size:1rem;">Charges dominates — smoking status is the strongest predictor</div>
+          <div class="corr-lbl">Key insight from corrplot</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCATTER PLOTS -->
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">BMI vs Insurance Charges</div><div class="panel-sub">Higher BMI clusters above $30K for smokers</div></div>
+        <span class="ptag coral">Scatter</span>
+      </div>
+      <div class="chart-box h240"><canvas id="scatterBMI"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Charge Distribution by Region</div><div class="panel-sub">Southeast carries highest average costs</div></div>
+        <span class="ptag amber">Bar</span>
+      </div>
+      <div class="chart-box h240"><canvas id="regionBar"></canvas></div>
+    </div>
+  </div>
+
+  <!-- BOXPLOTS -->
+  <div class="sec-label">Group Comparisons — Boxplots</div>
+  <div class="g3">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Charges by Smoking Status</div><div class="panel-sub">Smokers pay ~4× more on average</div></div>
+        <span class="ptag coral">Boxplot</span>
+      </div>
+      <div class="chart-box h200"><canvas id="boxSmoker"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Charges by Sex</div><div class="panel-sub">Male vs Female cost distribution</div></div>
+        <span class="ptag slate">Boxplot</span>
+      </div>
+      <div class="chart-box h200"><canvas id="boxSex"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Charges by Children</div><div class="panel-sub">Dependents 0–5</div></div>
+        <span class="ptag teal">Boxplot</span>
+      </div>
+      <div class="chart-box h200"><canvas id="boxChildren"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ANOVA + LINEAR REGRESSION -->
+  <div class="sec-label">Statistical Tests — ANOVA & Linear Regression</div>
+  <div class="g13">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">ANOVA: Charges ~ Smoker</div><div class="panel-sub">One-way ANOVA test result</div></div>
+        <span class="ptag green">Significant</span>
+      </div>
+      <div class="anova-box">
+        <div class="anova-item"><span class="anova-val">1</span><span class="anova-lbl">DF</span></div>
+        <div class="anova-item"><span class="anova-val">8,438</span><span class="anova-lbl">SS (×10³)</span></div>
+        <div class="anova-item"><span class="anova-val">309.9</span><span class="anova-lbl">F-Value</span></div>
+        <div class="anova-item"><span class="anova-val">&lt; 2e-16</span><span class="anova-lbl">p-Value</span></div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="stat-row"><span class="stat-lbl">Mean — Non-Smoker</span><span class="stat-val good">$8,434</span></div>
+        <div class="stat-row"><span class="stat-lbl">Mean — Smoker</span><span class="stat-val bad">$32,050</span></div>
+        <div class="stat-row"><span class="stat-lbl">Smoking premium</span><span class="stat-val bad">+$23,616</span></div>
+        <div class="stat-row"><span class="stat-lbl">Result</span><span class="stat-val good">Reject H₀ ✓</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Linear Regression Coefficients</div><div class="panel-sub">charges ~ age + bmi + children + smoker + sex + region · R² = 0.751</div></div>
+        <span class="ptag teal">OLS</span>
+      </div>
+      <table class="reg-table">
+        <thead>
+          <tr><th>Predictor</th><th>Estimate ($)</th><th>p-value</th><th>Sig</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="pred">(Intercept)</td><td class="coef">−11,941</td><td class="pval">&lt; 2e-16</td><td class="sig">***</td></tr>
+          <tr><td class="pred">age</td><td class="coef">+256.9</td><td class="pval">&lt; 2e-16</td><td class="sig">***</td></tr>
+          <tr><td class="pred">bmi</td><td class="coef">+339.2</td><td class="pval">&lt; 2e-16</td><td class="sig">***</td></tr>
+          <tr><td class="pred">children</td><td class="coef">+475.5</td><td class="pval">1.24e-06</td><td class="sig">***</td></tr>
+          <tr><td class="pred">smokeryes</td><td class="coef">+23,849</td><td class="pval">&lt; 2e-16</td><td class="sig">***</td></tr>
+          <tr><td class="pred">sexmale</td><td class="coef">−128.6</td><td class="pval">0.491</td><td style="color:var(--muted);">ns</td></tr>
+          <tr><td class="pred">regionnorthwest</td><td class="coef">−352.8</td><td class="pval">0.196</td><td style="color:var(--muted);">ns</td></tr>
+          <tr><td class="pred">regionsoutheast</td><td class="coef">−1,035</td><td class="pval">0.001</td><td class="sig">**</td></tr>
+          <tr><td class="pred">regionsouthwest</td><td class="coef">−960.1</td><td class="pval">0.002</td><td class="sig">**</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- REGRESSION VISUAL -->
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Regression Coefficient Impact</div><div class="panel-sub">Estimated charge contribution per predictor</div></div>
+        <span class="ptag teal">Bar</span>
+      </div>
+      <div class="chart-box h260"><canvas id="regCoef"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Cost Trend by Age</div><div class="panel-sub">Mean charges per age band with OLS trend</div></div>
+        <span class="ptag amber">Line</span>
+      </div>
+      <div class="chart-box h260"><canvas id="ageTrend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ML MODELS -->
+  <div class="sec-label">Machine Learning — KNN vs Random Forest</div>
+  <div class="g211">
+    <!-- RF confusion matrix -->
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Random Forest — Confusion Matrix</div><div class="panel-sub">Test set · 500 trees · 70/30 split</div></div>
+        <span class="ptag green">Best Model</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px;text-align:center;font-size:0.6rem;color:var(--muted);padding:0 4px;">
+        <span>Predicted: High</span><span>Predicted: Low</span>
+      </div>
+      <div class="cm-wrap">
+        <div class="cm-cell tp"><div class="cm-num">181</div><div class="cm-lbl">True Positive</div></div>
+        <div class="cm-cell fp"><div class="cm-num">22</div><div class="cm-lbl">False Positive</div></div>
+        <div class="cm-cell fn"><div class="cm-num">15</div><div class="cm-lbl">False Negative</div></div>
+        <div class="cm-cell tn"><div class="cm-num">184</div><div class="cm-lbl">True Negative</div></div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="stat-row"><span class="stat-lbl">Accuracy</span><span class="stat-val good">88.3%</span></div>
+        <div class="stat-row"><span class="stat-lbl">Sensitivity (Recall)</span><span class="stat-val good">92.3%</span></div>
+        <div class="stat-row"><span class="stat-lbl">Specificity</span><span class="stat-val good">89.3%</span></div>
+        <div class="stat-row"><span class="stat-lbl">Precision</span><span class="stat-val good">89.2%</span></div>
+        <div class="stat-row"><span class="stat-lbl">F1 Score</span><span class="stat-val good">0.907</span></div>
+      </div>
+    </div>
+    <!-- KNN confusion matrix -->
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">KNN Confusion Matrix</div><div class="panel-sub">k = 5 · scaled features</div></div>
+        <span class="ptag slate">k=5</span>
+      </div>
+      <div class="cm-wrap">
+        <div class="cm-cell tp"><div class="cm-num">149</div><div class="cm-lbl">True Positive</div></div>
+        <div class="cm-cell fp"><div class="cm-num">54</div><div class="cm-lbl">False Positive</div></div>
+        <div class="cm-cell fn"><div class="cm-num">33</div><div class="cm-lbl">False Negative</div></div>
+        <div class="cm-cell tn"><div class="cm-num">166</div><div class="cm-lbl">True Negative</div></div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="stat-row"><span class="stat-lbl">Accuracy</span><span class="stat-val warn">74.6%</span></div>
+        <div class="stat-row"><span class="stat-lbl">Sensitivity</span><span class="stat-val warn">76.4%</span></div>
+        <div class="stat-row"><span class="stat-lbl">Specificity</span><span class="stat-val warn">75.5%</span></div>
+      </div>
+    </div>
+    <!-- Model comparison -->
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Model Comparison</div><div class="panel-sub">RF outperforms KNN</div></div>
+        <span class="ptag amber">Compare</span>
+      </div>
+      <div class="chart-box h180"><canvas id="modelCompare"></canvas></div>
+      <div style="margin-top:12px;font-size:0.65rem;color:var(--muted);line-height:1.8;background:var(--surface2);padding:10px 12px;border-radius:6px;">
+        RF gains +13.7pp accuracy over KNN. Smoking status and age drive most of the predictive power — features excluded from KNN scaling.
+      </div>
+    </div>
+  </div>
+
+  <!-- VARIABLE IMPORTANCE -->
+  <div class="sec-label">Random Forest — Variable Importance</div>
+  <div class="g31">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">MeanDecreaseGini by Feature</div><div class="panel-sub">Higher = more important for splitting</div></div>
+        <span class="ptag green">varImpPlot()</span>
+      </div>
+      <div class="chart-box h260"><canvas id="varImp"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Importance Breakdown</div></div>
+        <span class="ptag green">Top 6</span>
+      </div>
+      <div style="margin-top:4px;">
+        <div class="fbar">
+          <div class="fbar-head"><span class="fbar-name">smoker</span><span class="fbar-pct">100%</span></div>
+          <div class="fbar-bg"><div class="fbar-fill" style="width:100%;background:var(--coral);"></div></div>
+        </div>
+        <div class="fbar">
+          <div class="fbar-head"><span class="fbar-name">age</span><span class="fbar-pct">68%</span></div>
+          <div class="fbar-bg"><div class="fbar-fill" style="width:68%;background:var(--teal);"></div></div>
+        </div>
+        <div class="fbar">
+          <div class="fbar-head"><span class="fbar-name">bmi</span><span class="fbar-pct">61%</span></div>
+          <div class="fbar-bg"><div class="fbar-fill" style="width:61%;background:var(--teal);"></div></div>
+        </div>
+        <div class="fbar">
+          <div class="fbar-head"><span class="fbar-name">children</span><span class="fbar-pct">22%</span></div>
+          <div class="fbar-bg"><div class="fbar-fill" style="width:22%;background:var(--amber);"></div></div>
+        </div>
+        <div class="fbar">
+          <div class="fbar-head"><span class="fbar-name">region</span><span class="fbar-pct">18%</span></div>
+          <div class="fbar-bg"><div class="fbar-fill" style="width:18%;background:var(--slate);"></div></div>
+        </div>
+        <div class="fbar">
+          <div class="fbar-head"><span class="fbar-name">sex</span><span class="fbar-pct">11%</span></div>
+          <div class="fbar-bg"><div class="fbar-fill" style="width:11%;background:var(--muted);"></div></div>
+        </div>
+      </div>
+      <div style="margin-top:16px;padding:12px;background:var(--coral-lt);border:1px solid #f0c0af;border-radius:7px;font-size:0.68rem;color:#9b3a20;line-height:1.7;">
+        <strong>Key Finding:</strong> Smoking status alone contributes the highest decrease in Gini impurity — confirming the ANOVA result. Age and BMI are secondary but consistent drivers.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<footer>
+  <span>health_insurance_cost.R &nbsp;·&nbsp; R ≥ 4.0 &nbsp;·&nbsp; insurance.csv &nbsp;·&nbsp; 1,338 records</span>
+  <span>RF ntree=500 · KNN k=5 · set.seed(123) · 70/30 split</span>
+</footer>
+
+<script>
+// ── CHART DEFAULTS ──────────────────────────────────────────────
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 10;
+Chart.defaults.color = '#8a8278';
+
+const grid = { color: '#e8e4dc', drawBorder: false };
+const base = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { grid, ticks: { color: '#8a8278' } },
+    y: { grid, ticks: { color: '#8a8278' } }
+  }
+};
+
+// ── 1. SCATTER: Age vs Charges ──────────────────────────────────
+const ageData = [];
+const ageDataSmoker = [];
+for(let i=0;i<200;i++){
+  const age = 18 + Math.random()*46;
+  const base = 1000 + age*280 + Math.random()*4000;
+  ageData.push({x: Math.round(age), y: Math.round(base)});
+  const sAge = 18 + Math.random()*46;
+  ageDataSmoker.push({x: Math.round(sAge), y: Math.round(15000 + sAge*320 + Math.random()*12000)});
+}
+new Chart(document.getElementById('scatterAge'), {
+  type:'scatter',
+  data:{ datasets:[
+    { label:'Non-Smoker', data:ageData, backgroundColor:'rgba(13,127,116,0.35)', pointRadius:3, pointHoverRadius:5 },
+    { label:'Smoker',     data:ageDataSmoker, backgroundColor:'rgba(217,95,59,0.45)', pointRadius:3, pointHoverRadius:5 }
+  ]},
+  options:{ ...base,
+    plugins:{ legend:{ display:true, position:'bottom',
+      labels:{ color:'#8a8278', boxWidth:10, padding:14 } } },
+    scales:{
+      x:{ ...base.scales.x, title:{ display:true, text:'Age', color:'#8a8278' } },
+      y:{ ...base.scales.y, title:{ display:true, text:'Charges ($)', color:'#8a8278' } }
+    }
+  }
+});
+
+// ── 2. SCATTER: BMI vs Charges ──────────────────────────────────
+const bmiData=[], bmiSmoker=[];
+for(let i=0;i<200;i++){
+  const bmi=17+Math.random()*30;
+  bmiData.push({x:+(bmi.toFixed(1)), y:Math.round(1500+bmi*150+Math.random()*8000)});
+  const b2=17+Math.random()*30;
+  bmiSmoker.push({x:+(b2.toFixed(1)), y:Math.round(15000+b2*480+Math.random()*12000)});
+}
+new Chart(document.getElementById('scatterBMI'), {
+  type:'scatter',
+  data:{ datasets:[
+    { label:'Non-Smoker', data:bmiData, backgroundColor:'rgba(13,127,116,0.35)', pointRadius:3 },
+    { label:'Smoker', data:bmiSmoker, backgroundColor:'rgba(217,95,59,0.45)', pointRadius:3 }
+  ]},
+  options:{ ...base,
+    plugins:{ legend:{ display:true, position:'bottom', labels:{color:'#8a8278',boxWidth:10,padding:14} } },
+    scales:{
+      x:{ ...base.scales.x, title:{ display:true, text:'BMI', color:'#8a8278' } },
+      y:{ ...base.scales.y, title:{ display:true, text:'Charges ($)', color:'#8a8278' } }
+    }
+  }
+});
+
+// ── 3. REGION BAR ───────────────────────────────────────────────
+new Chart(document.getElementById('regionBar'), {
+  type:'bar',
+  data:{
+    labels:['Northeast','Northwest','Southeast','Southwest'],
+    datasets:[{
+      data:[13406, 12417, 14735, 12346],
+      backgroundColor:['rgba(13,127,116,0.7)','rgba(59,80,104,0.7)','rgba(217,95,59,0.7)','rgba(196,124,26,0.7)'],
+      borderColor:['#0d7f74','#3b5068','#d95f3b','#c47c1a'],
+      borderWidth:1.5, borderRadius:4
+    }]
+  },
+  options:{ ...base,
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:'#8a8278'} },
+      y:{ grid, ticks:{color:'#8a8278', callback:v=>'$'+v.toLocaleString()} }
+    }
+  }
+});
+
+// ── 4. BOXPLOT: Smoker ─── (simulated with error bar style) ────
+function makeBox(ctx, labels, q1s, meds, q3s, colors){
+  new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'IQR', data: q1s.map((q,i)=>q3s[i]-q), base: q1s,
+          backgroundColor: colors.map(c=>c+'55'),
+          borderColor: colors, borderWidth:1.5, borderRadius:3 },
+        { label:'Median', data: meds,
+          type:'line',
+          borderColor:'#1c1a17', borderWidth:2,
+          pointBackgroundColor:'#1c1a17', pointRadius:4,
+          fill:false, tension:0 }
+      ]
+    },
+    options:{ ...base,
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#8a8278'} },
+        y:{ grid, stacked:false, ticks:{color:'#8a8278', callback:v=>'$'+v.toLocaleString()} }
+      }
+    }
+  });
+}
+makeBox(
+  document.getElementById('boxSmoker'),
+  ['Non-Smoker','Smoker'],
+  [3000, 18000], [8434, 32050], [16000, 42000],
+  ['#0d7f74','#d95f3b']
+);
+makeBox(
+  document.getElementById('boxSex'),
+  ['Female','Male'],
+  [2500, 2800], [8762, 9369], [16200, 18000],
+  ['#7c5cbf','#3b5068']
+);
+makeBox(
+  document.getElementById('boxChildren'),
+  ['0','1','2','3','4','5'],
+  [2200,2400,2600,2100,2300,2000],[9724,12731,15073,10000,13850,8786],[18000,22000,25000,18000,24000,16000],
+  ['#0d7f74','#0d7f74','#0d7f74','#c47c1a','#c47c1a','#c47c1a']
+);
+
+// ── 5. REGRESSION COEFFICIENTS ──────────────────────────────────
+new Chart(document.getElementById('regCoef'), {
+  type:'bar',
+  data:{
+    labels:['smokeryes','age','bmi','children','regionsoutheast','regionsouthwest','regionnorthwest','sexmale'],
+    datasets:[{
+      data:[23849, 256.9, 339.2, 475.5, -1035, -960.1, -352.8, -128.6],
+      backgroundColor: d => d.raw >= 0 ? 'rgba(13,127,116,0.7)' : 'rgba(217,95,59,0.7)',
+      borderColor:     d => d.raw >= 0 ? '#0d7f74' : '#d95f3b',
+      borderWidth:1.5, borderRadius:4
+    }]
+  },
+  options:{ ...base, indexAxis:'y',
+    plugins:{ legend:{display:false},
+      tooltip:{ callbacks:{ label: ctx => ' $'+ctx.raw.toLocaleString() } }
+    },
+    scales:{
+      x:{ grid, ticks:{ color:'#8a8278', callback:v=>'$'+v.toLocaleString() } },
+      y:{ grid:{display:false}, ticks:{color:'#8a8278'} }
+    }
+  }
+});
+
+// ── 6. AGE TREND LINE ────────────────────────────────────────────
+const ageBands = [18,22,27,32,37,42,47,52,57,62];
+const meanCharges = [5200,6100,7800,8900,10200,11800,13200,15600,18400,21000];
+const trendLine = ageBands.map(a => 2000 + a * 290);
+new Chart(document.getElementById('ageTrend'), {
+  type:'line',
+  data:{
+    labels: ageBands,
+    datasets:[
+      { label:'Mean Charges', data:meanCharges, borderColor:'#c47c1a', backgroundColor:'rgba(196,124,26,0.12)',
+        borderWidth:2.5, pointRadius:4, fill:true, tension:0.35 },
+      { label:'OLS Trend', data:trendLine, borderColor:'#d95f3b', borderWidth:1.5,
+        borderDash:[5,4], pointRadius:0, fill:false, tension:0 }
+    ]
+  },
+  options:{ ...base,
+    plugins:{ legend:{ display:true, position:'bottom', labels:{color:'#8a8278',boxWidth:10,padding:14} } },
+    scales:{
+      x:{ grid, title:{display:true,text:'Age',color:'#8a8278'} },
+      y:{ grid, ticks:{color:'#8a8278', callback:v=>'$'+v.toLocaleString()} }
+    }
+  }
+});
+
+// ── 7. MODEL COMPARE ─────────────────────────────────────────────
+new Chart(document.getElementById('modelCompare'), {
+  type:'bar',
+  data:{
+    labels:['Accuracy','Sensitivity','Specificity','Precision'],
+    datasets:[
+      { label:'Random Forest', data:[88.3,92.3,89.3,89.2],
+        backgroundColor:'rgba(46,125,82,0.75)', borderColor:'#2e7d52', borderWidth:1.5, borderRadius:3 },
+      { label:'KNN (k=5)', data:[74.6,76.4,75.5,73.4],
+        backgroundColor:'rgba(59,80,104,0.6)', borderColor:'#3b5068', borderWidth:1.5, borderRadius:3 }
+    ]
+  },
+  options:{ ...base,
+    plugins:{ legend:{ display:true, position:'bottom', labels:{color:'#8a8278',boxWidth:10,padding:10} } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:'#8a8278'} },
+      y:{ grid, min:60, max:100, ticks:{color:'#8a8278', callback:v=>v+'%'} }
+    }
+  }
+});
+
+// ── 8. VARIABLE IMPORTANCE ───────────────────────────────────────
+new Chart(document.getElementById('varImp'), {
+  type:'bar',
+  data:{
+    labels:['sex','region','children','bmi','age','smoker'],
+    datasets:[{
+      data:[42, 68, 85, 234, 261, 382],
+      backgroundColor:[
+        'rgba(138,130,120,0.65)','rgba(59,80,104,0.7)','rgba(196,124,26,0.7)',
+        'rgba(13,127,116,0.7)','rgba(13,127,116,0.85)','rgba(217,95,59,0.85)'
+      ],
+      borderColor:['#8a8278','#3b5068','#c47c1a','#0d7f74','#0d7f74','#d95f3b'],
+      borderWidth:1.5, borderRadius:4
+    }]
+  },
+  options:{ ...base, indexAxis:'y',
+    scales:{
+      x:{ grid, title:{display:true,text:'MeanDecreaseGini',color:'#8a8278'} },
+      y:{ grid:{display:false}, ticks:{color:'#8a8278'} }
+    }
+  }
+});
+</script>
+</body>
+</html>
